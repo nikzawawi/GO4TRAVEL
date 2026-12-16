@@ -1,0 +1,19 @@
+# ===== Go4Travel database settings (EXAMPLE) =====
+# Copy this file to  src/java/db.properties  and fill in your own values.
+# db.properties is ignored by Git, so your password is never uploaded.
+
+# --- MySQL (HeidiSQL) ---
+driver=com.mysql.cj.jdbc.Driver
+url=jdbc:mysql://localhost:3306/go4travel_2?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kuala_Lumpur
+user=root
+password=YOUR_MYSQL_PASSWORD
+
+# --- or Java DB (Derby) ---
+#driver=org.apache.derby.jdbc.ClientDriver
+#url=jdbc:derby://localhost:1527/travel
+#user=travel
+#password=travel
+
+# Folder for uploaded receipts, documents and package photos.
+# Empty = <your user folder>/go4travel_uploads
+upload.dir=

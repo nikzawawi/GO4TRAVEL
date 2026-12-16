@@ -1,0 +1,18 @@
+# NetBeans / Ant build output
+build/
+dist/
+nbproject/private/
+nbbuild/
+*.war
+
+# Local database settings (contains your own password) - copy db.properties.example instead
+src/java/db.properties
+
+# Uploaded receipts, documents and package photos
+go4travel_uploads/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

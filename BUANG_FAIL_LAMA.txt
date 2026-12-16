@@ -1,0 +1,6 @@
+Buang fail lama ini dalam projek (tak dipakai lagi):
+web/views/staff/BookingDetailWindow.jsp
+web/views/staff/PackageForm.jsp
+web/views/staff/ReportWindow.jsp
+web/views/staff/_footer.jsp
+web/views/staff/_header.jsp
