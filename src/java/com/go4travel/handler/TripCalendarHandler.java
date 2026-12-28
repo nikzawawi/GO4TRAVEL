@@ -29,7 +29,11 @@ public class TripCalendarHandler extends HttpServlet {
             if (month > 12) { month = 1; year++; }
             req.setAttribute("year", year); req.setAttribute("month", month);
             req.setAttribute("trips", TripCalendarDA.readAll());
-            req.setAttribute("packages", TravelPackageDA.readAll());
+            List<TravelPackage> pkgs = TravelPackageDA.readAll();
+            req.setAttribute("packages", pkgs);
+            java.util.Map<Integer, String> notes = new java.util.HashMap<Integer, String>();
+            for (TravelPackage p : pkgs) { com.go4travel.domain.TripDetails d = TripDetailsDA.readByPackage(p.getPackageID()); notes.put(p.getPackageID(), d == null || d.getNotes() == null ? "" : d.getNotes()); }
+            req.setAttribute("notesByPackage", notes);
             req.setAttribute("bookings", com.go4travel.da.BookingDA.readAll());
             Web.forward(req, resp, "staff/TripCalendarWindow");
         } catch (Exception e) { Web.error(req, resp, e); }
@@ -64,7 +68,8 @@ public class TripCalendarHandler extends HttpServlet {
                 Web.flash(req, "success", "Trip removed.");
             } else if (action.equals("notes")) {
                 TravelPackage p = TravelPackageDA.readPackage(Web.intParam(req, "packageID"));
-                if (p != null) { TripDetailsDA.saveNotes(p.getPackageID(), p.getPackageName(), p.getDestination(), Web.param(req, "notes")); Web.flash(req, "success", "Itinerary notes saved."); }
+                if (p != null) { TripDetailsDA.saveNotes(p.getPackageID(), p.getPackageName(), p.getDestination(), Web.param(req, "notes").trim()); Web.flash(req, "success", "Notes saved for " + p.getDestination() + "."); }
+                else Web.flash(req, "errors", java.util.Arrays.asList("No package found for these notes."));
             }
             java.sql.Date back = Web.dateParam(req, "departureDate");
             if (back == null) back = Web.dateParam(req, "backDate");

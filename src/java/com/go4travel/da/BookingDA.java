@@ -88,8 +88,8 @@ public class BookingDA {
             ? exec("UPDATE Booking SET paymentStatus='Paid', status='Approved', followUpStatus='Completed', amountPaid=totalAmount, balanceDue=0 WHERE bookingID=?", bookingID)
             : exec("UPDATE Booking SET paymentStatus='Partial', status='Approved', followUpStatus='Balance Pending', amountPaid=(totalAmount-balanceDue) WHERE bookingID=?", bookingID);
     }
-    public static boolean rejectPayment(int bookingID) throws SQLException {
-        return exec("UPDATE Booking SET paymentStatus='Rejected', status='Rejected', followUpStatus='Need Customer Action' WHERE bookingID=?", bookingID);
+    public static boolean rejectPayment(int bookingID, String reason) throws SQLException {
+        return exec("UPDATE Booking SET paymentStatus='Rejected', status='Rejected', followUpStatus=? WHERE bookingID=?", Booking.REJECT_PREFIX + reason, bookingID);
     }
     public static boolean cancelBooking(int bookingID, double refund, String refundStatus) throws SQLException {
         return exec("UPDATE Booking SET status='Cancelled', refundAmount=?, refundStatus=? WHERE bookingID=?", refund, refundStatus, bookingID);
@@ -98,8 +98,8 @@ public class BookingDA {
         return exec("UPDATE Booking SET refundStatus='Refunded' WHERE bookingID=? AND status='Cancelled'", bookingID);
     }
     /** Staff cancels a booking for an internal reason: everything paid so far is queued for a manual refund. */
-    public static boolean cancelInternal(int bookingID) throws SQLException {
-        return exec("UPDATE Booking SET status='Cancelled', followUpStatus='Internal Cancellation', refundAmount=amountPaid, refundStatus='Refund Pending' WHERE bookingID=? AND status<>'Cancelled'", bookingID);
+    public static boolean cancelInternal(int bookingID, String reason) throws SQLException {
+        return exec("UPDATE Booking SET status='Cancelled', followUpStatus=?, refundAmount=amountPaid, refundStatus='Refund Pending' WHERE bookingID=? AND status<>'Cancelled'", Booking.CANCEL_PREFIX + reason, bookingID);
     }
     public static boolean markTripSent(int bookingID) throws SQLException {
         return exec("UPDATE Booking SET followUpStatus='Trip Sent' WHERE bookingID=?", bookingID);

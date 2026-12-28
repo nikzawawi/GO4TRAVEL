@@ -719,7 +719,7 @@
                                     <% if (cancelled) { %>
                                         <span class="pill reject">Refund <%= Html.esc(booking.getRefundStatus() == null ? "pending" : booking.getRefundStatus()) %></span>
                                     <% } else if (isRejected) { %>
-                                        <span class="pill reject">Rejected &mdash; awaiting new proof</span>
+                                        <span class="pill reject">Rejected &mdash; awaiting new proof</span><% if (booking.getStaffRejectReason() != null) { %><div style="font-size:12px;color:#b91c1c;margin-top:4px">Reason: <%= Html.esc(booking.getStaffRejectReason()) %></div><% } %>
                                     <% } else { %>
                                         <% if (isApproved) { %>
                                             <span class="pill verified">&#10003; Approved &amp; valid</span>
@@ -727,6 +727,10 @@
                                             <form method="post" action="<%= ctx %>/PendingPaymentHandler" class="actions">
                                                 <input type="hidden" name="bookingID" value="<%= booking.getBookingID() %>">
                                                 <input type="hidden" name="action" value="">
+                                                <select name="reason" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;margin-bottom:6px;width:100%">
+                                                    <option value="">Reason (only needed to reject)...</option>
+                                                    <% for (String why : Booking.STAFF_REJECT_REASONS) { %><option value="<%= Html.esc(why) %>"><%= Html.esc(why) %></option><% } %>
+                                                </select>
                                                 <div class="action-row">
                                                     <button class="btn verify" type="button" onclick="submitDecision(this,'verify')">Approve</button>
                                                     <button class="btn reject" type="button" onclick="submitDecision(this,'reject')">Reject</button>
@@ -735,9 +739,13 @@
                                         <% } %>
                                         <%-- Cancel & Refund only makes sense once money has actually been received --%>
                                         <% if (booking.getAmountPaid() > 0) { %>
-                                        <form method="post" action="<%= ctx %>/PendingPaymentHandler" class="actions" style="margin-top:8px" onsubmit="return confirmCancel()">
+                                        <form method="post" action="<%= ctx %>/PendingPaymentHandler" class="actions" style="margin-top:8px" onsubmit="return confirmCancel(this)">
                                             <input type="hidden" name="bookingID" value="<%= booking.getBookingID() %>">
                                             <input type="hidden" name="action" value="cancel_refund">
+                                            <select name="reason" required style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;margin-right:6px">
+                                                <option value="">Reason to cancel...</option>
+                                                <% for (String why : Booking.STAFF_CANCEL_REASONS) { %><option value="<%= Html.esc(why) %>"><%= Html.esc(why) %></option><% } %>
+                                            </select>
                                             <button class="btn-cancel" type="submit">Cancel &amp; Refund</button>
                                         </form>
                                         <% } %>
@@ -812,14 +820,17 @@
             if (action === 'verify') {
                 msg = 'Confirm APPROVE this booking?\n\nOnce approved, the payment is marked valid and you will NOT be able to reject it afterwards.';
             } else {
-                msg = 'Confirm REJECT this payment?\n\nThe customer will be asked to upload a new receipt.';
+                const why = form.querySelector('select[name="reason"]');
+                if (!why.value) { window.alert('Please choose the reason for rejecting this payment first.'); why.focus(); return; }
+                msg = 'Confirm REJECT this payment?\n\nReason: ' + why.value + '\n\nThe customer will be asked to upload a new receipt.';
             }
             if (window.confirm(msg)) {
+                if (action === 'verify') form.querySelector('select[name="reason"]').value = '';
                 form.querySelector('input[name="action"]').value = action;
                 form.submit();
             }
         }
-        function confirmCancel() {
+        function confirmCancel(form) {
             return window.confirm('Cancel this booking due to an internal issue?\n\nA manual refund of everything paid so far will be recorded to the customer\'s bank account.');
         }
     </script>

@@ -5,7 +5,7 @@ public final class Formats {
     private Formats() { }
 
     public static final String IC_HINT = "IC no. must be 12 digits, e.g. 900101145678.";
-    public static final String PASSPORT_HINT = "Passport no. must be 1-2 capital letters followed by 7-8 digits, e.g. A12345678.";
+    public static final String PASSPORT_HINT = "Passport no. must be 1-2 letters followed by 7-8 digits, e.g. A12345678.";
     public static final String PHONE_HINT = "Phone no. must be a Malaysian mobile number (10-11 digits), e.g. 0123456789.";
     public static final String ACCOUNT_HINT = "Account no. must be 8-16 digits (numbers only).";
 
@@ -33,8 +33,8 @@ public final class Formats {
         return month >= 1 && month <= 12 && day >= 1 && day <= 31;
     }
 
-    public static String normPassport(String s) { return s == null ? "" : s.trim().toUpperCase().replace(" ", ""); }
-    public static boolean validPassport(String s) { return s != null && s.matches("^[A-Z]{1,2}\\d{7,8}$"); }
+    public static String normPassport(String s) { return s == null ? "" : s.trim().replace(" ", "").toUpperCase(); }
+    public static boolean validPassport(String s) { return s != null && s.matches("^[A-Za-z]{1,2}\\d{7,8}$"); }
 
     /** 012-3456789 / +60123456789 -> 0123456789 (digits only). */
     public static String normPhone(String s) {

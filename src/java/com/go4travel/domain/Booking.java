@@ -55,6 +55,18 @@ public class Booking implements java.io.Serializable {
     public void setBalanceDue(double balanceDue) { this.balanceDue = balanceDue; }
     public Date getDueDate() { return dueDate; }
     public void setDueDate(Date dueDate) { this.dueDate = dueDate; }
+    /** Reasons staff can choose when they cancel a booking. The chosen reason is kept in followUpStatus as "Cancelled: <reason>" (column is 40 characters). */
+    public static final String CANCEL_PREFIX = "Cancelled: ";
+    public static final String[] STAFF_CANCEL_REASONS = {"Package cancelled by company", "Trip date changed", "Not enough participants", "Payment issue", "Operational reason"};
+    public static final String REJECT_PREFIX = "Rejected: ";
+    public static final String[] STAFF_REJECT_REASONS = {"Receipt is unclear", "Wrong amount paid", "Payment not received", "Receipt not for this booking", "Duplicate or invalid receipt"};
+    public static boolean isStaffRejectReason(String r) { return java.util.Arrays.asList(STAFF_REJECT_REASONS).contains(r); }
+    public String getStaffRejectReason() { return followUpStatus != null && followUpStatus.startsWith(REJECT_PREFIX) ? followUpStatus.substring(REJECT_PREFIX.length()) : null; }
+    public static boolean isStaffCancelReason(String r) { return java.util.Arrays.asList(STAFF_CANCEL_REASONS).contains(r); }
+    /** Staff cancelled the booking (followUpStatus = "Cancelled: <reason>"; older rows use "Internal Cancellation"). */
+    public boolean isCancelledByStaff() { return "Cancelled".equals(status) && followUpStatus != null && (followUpStatus.startsWith(CANCEL_PREFIX) || followUpStatus.equals("Internal Cancellation")); }
+    /** The reason staff chose, or null for older cancellations that have none. */
+    public String getStaffCancelReason() { return followUpStatus != null && followUpStatus.startsWith(CANCEL_PREFIX) ? followUpStatus.substring(CANCEL_PREFIX.length()) : null; }
     public String getFollowUpStatus() { return followUpStatus; }
     public void setFollowUpStatus(String followUpStatus) { this.followUpStatus = followUpStatus; }
     public String getFlightPNR() { return flightPNR; }

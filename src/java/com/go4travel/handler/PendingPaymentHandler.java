@@ -19,7 +19,7 @@ import javax.servlet.http.*;
 public class PendingPaymentHandler extends HttpServlet {
 
     /** action = verify | reject. Same transitions as the PHP version. */
-    public boolean decide(int bookingID, String action, int staffID) throws SQLException {
+    public boolean decide(int bookingID, String action, int staffID, String reason) throws SQLException {
         Booking b = BookingDA.readBooking(bookingID);
         if (b == null || !b.isInReview()) return false;
         if ("verify".equals(action)) {
@@ -30,15 +30,15 @@ public class PendingPaymentHandler extends HttpServlet {
             }
             BookingDA.verifyPayment(bookingID); PaymentDA.setStatus(bookingID, "Verified", staffID);
         }
-        else { BookingDA.rejectPayment(bookingID); PaymentDA.setStatus(bookingID, "Rejected", staffID); }
+        else { BookingDA.rejectPayment(bookingID, reason); PaymentDA.setStatus(bookingID, "Rejected", staffID); }
         return true;
     }
 
     /** Internal cancellation: everything paid so far is queued for a manual refund and the seats go back to the package. */
-    public boolean cancelWithRefund(int bookingID) throws SQLException {
+    public boolean cancelWithRefund(int bookingID, String reason) throws SQLException {
         Booking b = BookingDA.readBooking(bookingID);
         if (b == null || "Cancelled".equals(b.getStatus())) return false;
-        if (!BookingDA.cancelInternal(bookingID)) return false;
+        if (!BookingDA.cancelInternal(bookingID, reason)) return false;
         if (b.holdsSlots()) TravelPackageDA.restoreSlots(b.getPackageID(), b.getTotalPax());
         return true;
     }
@@ -80,16 +80,20 @@ public class PendingPaymentHandler extends HttpServlet {
             int id = Web.intParam(req, "bookingID");
             String action = Web.param(req, "action");
             if (action.equals("cancel_refund")) {
-                boolean ok = cancelWithRefund(id);
+                String reason = Web.param(req, "reason").trim();
+                if (!Booking.isStaffCancelReason(reason)) { Web.flash(req, "error", "Please choose the reason for cancelling booking #" + id + "."); Web.redirect(req, resp, "/PendingPaymentHandler"); return; }
+                boolean ok = cancelWithRefund(id, reason);
                 if (ok) Web.flash(req, "success", "Booking #" + id + " cancelled. A manual refund has been recorded - see the Refunds page.");
                 else Web.flash(req, "error", "Booking #" + id + " could not be cancelled (already cancelled?).");
             } else {
                 boolean verify = action.equals("verify");
+                String rejectReason = Web.param(req, "reason").trim();
                 Booking cur = BookingDA.readBooking(id);
+                if (!verify && !Booking.isStaffRejectReason(rejectReason)) { Web.flash(req, "error", "Please choose the reason for rejecting booking #" + id + "."); Web.redirect(req, resp, "/PendingPaymentHandler"); return; }
                 if (cur != null && !cur.isInReview()) Web.flash(req, "error", "This booking has already been approved and can no longer be changed.");
                 else {
                     boolean ok;
-                    try { ok = decide(id, verify ? "verify" : "reject", staffID); }
+                    try { ok = decide(id, verify ? "verify" : "reject", staffID, rejectReason); }
                     catch (SQLException ex) { Web.flash(req, "error", ex.getMessage()); Web.redirect(req, resp, "/PendingPaymentHandler"); return; }
                     if (ok) Web.flash(req, "success", verify ? "Payment verified. Booking marked as Approved." : "Payment proof rejected. The customer can upload a new receipt.");
                     else Web.flash(req, "error", "Invalid action.");

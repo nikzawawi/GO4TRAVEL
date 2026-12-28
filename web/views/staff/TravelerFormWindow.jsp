@@ -55,7 +55,7 @@
 </head>
 <body>
   <div class="toolbar">
-    <a href="javascript:history.back()" class="btn btn-back">&larr; Back</a>
+    <a href="<%= ctx %>/BookingHandler?action=records" class="btn btn-back" onclick="return goBack(this)">&larr; Back</a>
     <button class="btn btn-print" onclick="window.print()">&#128424; Print Form</button>
   </div>
 
@@ -132,5 +132,14 @@
     <% } %>
   </div>
 <% } %>
+<script>
+// This page opens in a new tab, so there is no history to go back to: close the tab (or go to the booking records page).
+function goBack(link){
+  if (history.length > 1) { history.back(); return false; }
+  window.close();
+  setTimeout(function(){ window.location.href = link.href; }, 300);
+  return false;
+}
+</script>
 </body>
 </html>

@@ -74,8 +74,13 @@
         b.pax = rb.getTotalPax(); b.total = rb.getTotalAmount(); b.balance = rb.getBalanceDue(); b.paid = rb.getAmountPaid();
         b.status = rb.getStatus(); b.payStatus = rb.getPaymentStatus();
         b.refundAmount = rb.getRefundAmount(); b.refundStatus = rb.getRefundStatus();
-        if ("Rejected".equals(rb.getStatus())) b.staffNote = "Your payment proof could not be verified. Please upload a new, clearer receipt.";
-        else if ("Cancelled".equals(rb.getStatus())) b.staffNote = "Cancelled by customer.";
+        if ("Rejected".equals(rb.getStatus())) { String rj = emptyToNull(rb.getStaffRejectReason()); b.staffNote = rj == null ? "Your payment proof could not be verified. Please upload a new, clearer receipt." : rj + "."; }
+        else if ("Cancelled".equals(rb.getStatus())) {
+            if (rb.isCancelledByStaff()) {
+                String why = emptyToNull(rb.getStaffCancelReason());
+                b.staffNote = why == null ? "Cancelled by Al-Alamiyyah staff." : "Cancelled by Al-Alamiyyah staff. Reason: " + why + ".";
+            } else b.staffNote = "Cancelled by customer.";
+        }
         b.rated = ratedIds.contains(rb.getBookingID());
         // trip details are shown to the customer only after staff have sent them
         boolean tripSent = rb.isTripSent();

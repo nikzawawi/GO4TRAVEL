@@ -206,13 +206,18 @@
             <div class="flex flex-wrap gap-2">
                 <% if (savedList.isEmpty()) { %><p class="text-sm text-slate-400">No saved travelers yet. They are saved automatically after your first booking.</p><% } %>
                 <% for (int _i = 0; _i < savedList.size(); _i++) { %>
-                <button type="button" onclick="addFromSaved(<%= _i %>)"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:border-[#C9962C]">
-                    <i data-lucide="user-plus" class="w-4 h-4"></i>
-                    <%= Html.esc(savedList.get(_i).getFullName()) %>
-                </button>
+                <span class="saved-chip inline-flex items-center rounded-lg border border-slate-200 text-sm hover:border-[#C9962C]" data-idx="<%= _i %>">
+                    <button type="button" onclick="addFromSaved(<%= _i %>)"
+                            class="inline-flex items-center gap-1.5 px-3 py-2">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <%= Html.esc(savedList.get(_i).getFullName()) %>
+                    </button>
+                    <button type="button" onclick="removeSaved(<%= _i %>)" title="Remove this traveler from the booking"
+                            class="saved-x hidden pr-2.5 pl-1 py-2 text-emerald-700 hover:text-red-600 font-bold">&times;</button>
+                </span>
                 <% } %>
             </div>
+            <p id="savedMsg" class="hidden mt-3 flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700"></p>
 
         </div>
 
@@ -330,7 +335,7 @@
             </h3>
 
             <button type="button"
-                    onclick="this.closest('.traveler').remove(); renumber()"
+                    onclick="removeCard(this.closest('.traveler'))"
                     class="remove-btn text-slate-400 hover:text-red-500">
 
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -473,7 +478,7 @@ const fields = [
     ['passportExpiryDate','Passport Expiry Date','date'],
     ['dateOfBirth','Date of Birth','date'],
     ['gender','Gender','gender'],
-    ['religion','Religion','text'],
+    ['religion','Religion','religion'],
     ['maritalStatus','Marital Status','marital'],
     ['placeOfBirth','Place of Birth','text'],
     ['occupation','Occupation','text'],
@@ -501,9 +506,22 @@ const PLACEHOLDERS = {
 // message shown under a field when its format is wrong
 const FORMAT_MSG = {
     ic: 'Wrong IC format. Use 12 digits, e.g. 900101145678.',
-    passport: 'Wrong passport format. Use 1-2 capital letters then 7-8 digits, e.g. A12345678.',
+    passport: 'Wrong passport format. Use 1-2 letters then 7-8 digits, e.g. A12345678.',
     phone: 'Wrong phone format. Use a Malaysian mobile number, e.g. 0123456789.'
 };
+
+const RELIGIONS = ['Islam','Christianity','Buddhism','Hinduism','Sikhism','Taoism / Chinese folk'];
+
+// Keeps the religion drop-down in step with the text value (used when a card is filled or cleared)
+function syncReligion(input) {
+    const sel = input._sel;
+    if(!sel) return;
+    const v = (input.value || '').trim();
+    const hit = RELIGIONS.filter(function (r) { return r.toLowerCase() === v.toLowerCase(); })[0];
+    if(!v) { sel.value = ''; input.classList.add('hidden'); }
+    else if(hit) { sel.value = hit; input.value = hit; input.classList.add('hidden'); }
+    else { sel.value = 'Other'; input.classList.remove('hidden'); }
+}
 
 const baseClass = 'w-full px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0B2D4D]/20';
 
@@ -518,6 +536,7 @@ function checkField(input) {
     const type = input.dataset.ftype;
     // IC and phone are kept as digits only (a hyphen typed by the customer is removed)
     if(type === 'ic') input.value = input.value.replace(/[^0-9]/g, '');
+    if(type === 'passport') input.value = input.value.replace(/\s/g, '').toUpperCase();
     if(type === 'phone') { var pd = input.value.replace(/[^0-9]/g, ''); input.value = pd.indexOf('60') === 0 ? '0' + pd.substr(2) : pd; }
     const val = (input.value || '').trim();
     let msg = '';
@@ -567,8 +586,38 @@ function createField(field) {
     labelElement.textContent = label + ' *';
 
     let input;
+    let religionSel = null;
 
-    if(type === 'textarea') {
+    if(type === 'religion') {
+
+        input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = 'Type your religion';
+
+        religionSel = document.createElement('select');
+        religionSel.required = true;
+        religionSel.className = baseClass;
+        [['', '- Select -']].concat(RELIGIONS.map(function (r) { return [r, r]; })).concat([['Other', 'Other (type your own)']]).forEach(function (o) {
+            const opt = document.createElement('option');
+            opt.value = o[0];
+            opt.textContent = o[1];
+            religionSel.appendChild(opt);
+        });
+        input._sel = religionSel;
+        religionSel.addEventListener('change', function () {
+            if(religionSel.value === 'Other') {
+                input.value = '';
+                input.classList.remove('hidden');
+                input.focus();
+            } else {
+                input.value = religionSel.value;
+                input.classList.add('hidden');
+            }
+            input.dataset.touched = '1';
+            checkField(input);
+        });
+
+    } else if(type === 'textarea') {
 
         input = document.createElement('textarea');
         input.rows = 2;
@@ -615,8 +664,15 @@ function createField(field) {
         input.title = FORMATS[type].title;
         input.placeholder = FORMATS[type].placeholder;
         input.maxLength = FORMATS[type].maxLength;
-        if(type === 'passport') input.addEventListener('input', function () { this.value = this.value.toUpperCase(); });
         if(type === 'ic') input.addEventListener('blur', function () { this.value = this.value.replace(/[^0-9]/g, ''); });
+        if(type === 'passport') {
+            input.style.textTransform = 'uppercase';
+            input.addEventListener('input', function () {
+                var s = this.selectionStart, e = this.selectionEnd;
+                this.value = this.value.toUpperCase();
+                try { this.setSelectionRange(s, e); } catch (x) { }
+            });
+        }
         if(type === 'phone') input.addEventListener('blur', function () {
             var d = this.value.replace(/[^0-9]/g, '');
             if(d.indexOf('60') === 0) d = '0' + d.substr(2);
@@ -648,7 +704,10 @@ function createField(field) {
     ['blur', 'change'].forEach(function (ev) { input.addEventListener(ev, function () { input.dataset.touched = '1'; checkField(input); }); });
     input.addEventListener('input', function () { if(input.dataset.touched) checkField(input); });
 
+    if(religionSel) input.classList.add('hidden');
+
     wrapper.appendChild(labelElement);
+    if(religionSel) wrapper.appendChild(religionSel);
     wrapper.appendChild(input);
     wrapper.appendChild(errorElement);
 
@@ -688,7 +747,22 @@ function fillCard(card,data) {
         const input = card.querySelector('[name="t_'+key+'[]"]');
 
         if(input) {
-            input.value = data[key] || '';
+            let val = data[key] || '';
+            if(input.tagName === 'SELECT' && val) {
+                // match the saved value ignoring capital letters so no duplicate option is added
+                const same = Array.from(input.options).filter(o => o.value.toLowerCase() === String(val).toLowerCase())[0];
+                if(same) {
+                    val = same.value;
+                } else {
+                    const extra = document.createElement('option');
+                    extra.value = val;
+                    extra.textContent = val;
+                    input.appendChild(extra);
+                }
+            }
+            if(key === 'passportNo') val = String(val).toUpperCase();
+            input.value = val;
+            if(input._sel) syncReligion(input);
         }
 
     });
@@ -711,11 +785,52 @@ function addTraveler() {
 }
 
 
+function setChip(index, on) {
+    const chip = document.querySelector('.saved-chip[data-idx="' + index + '"]');
+    if(!chip) return;
+    chip.style.borderColor = on ? '#10b981' : '';
+    chip.style.background = on ? '#ecfdf5' : '';
+    chip.querySelector('.saved-x').classList.toggle('hidden', !on);
+}
+
+// Removes a traveler card and turns its "saved traveler" chip back to normal
+function removeCard(card) {
+    if(card.dataset.savedIdx !== undefined) setChip(card.dataset.savedIdx, false);
+    card.remove();
+    renumber();
+    const msg = document.getElementById('savedMsg');
+    if(msg) msg.classList.add('hidden');
+}
+
+function removeSaved(index) {
+    const card = document.querySelector('#travelers .traveler[data-saved-idx="' + index + '"]');
+    if(card) removeCard(card); else setChip(index, false);
+}
+
 function addFromSaved(index) {
 
+    const existing = document.querySelector('#travelers .traveler[data-saved-idx="' + index + '"]');
+    if(existing) {
+        existing.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+    }
+
     const card = makeCard();
+    card.dataset.savedIdx = index;
 
     fillCard(card,saved[index]);
+
+    const n = document.querySelectorAll('#travelers .traveler').length;
+    const msg = document.getElementById('savedMsg');
+    msg.textContent = '\u2713 ' + (saved[index].fullName || 'Traveler') + ' has been added as Traveler ' + n + ' below. Scroll down to check the details.';
+    msg.classList.remove('hidden');
+
+    setChip(index, true);
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    card.style.transition = 'box-shadow .3s';
+    card.style.boxShadow = '0 0 0 3px #10b981';
+    setTimeout(function () { card.style.boxShadow = ''; }, 2000);
 
 }
 
@@ -731,12 +846,41 @@ function isSelf() {
 }
 
 
+// Empties every field and picture of one traveler card (used when the customer switches to "booking for others")
+function clearCard(card) {
+
+    card.querySelectorAll('[name^="t_"]').forEach(input => {
+        if(input.type === 'file') {
+            input.value = '';
+        } else if(input.tagName === 'SELECT') {
+            input.selectedIndex = 0;
+        } else {
+            input.value = '';
+        }
+    });
+
+    card.querySelectorAll('[name="t_religion[]"]').forEach(syncReligion);
+
+    card.querySelectorAll('img[class*="-preview"]').forEach(img => {
+        img.removeAttribute('src');
+        img.classList.add('hidden');
+    });
+
+    card.querySelectorAll('.field-error').forEach(e => { e.textContent = ''; e.classList.add('hidden'); });
+
+}
+
+
 function toggleSelfTraveller() {
 
     const first = document.querySelector('#travelers .traveler');
 
-    if(isSelf() && first) {
-        fillCard(first,profile);
+    if(first) {
+        if(isSelf()) {
+            fillCard(first,profile);
+        } else {
+            clearCard(first);
+        }
     }
 
     renumber();
@@ -893,8 +1037,9 @@ document.getElementById('bookingForm').addEventListener('submit',function(event)
 
         event.preventDefault();
 
-        firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        firstBad.focus();
+        const target = (firstBad._sel && firstBad.classList.contains('hidden')) ? firstBad._sel : firstBad;
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.focus();
 
         alert('Invalid or Incomplete Information');
 

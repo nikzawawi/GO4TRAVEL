@@ -47,7 +47,8 @@ public class NotificationHandler extends HttpServlet {
         try {
             for (Booking b : BookingDA.readByCustomer(custID)) {
                 String when = Html.date(b.getBookingDate());
-                if ("Rejected".equals(b.getStatus())) out.add(new String[]{"Your payment proof for booking #" + b.getBookingID() + " was rejected. Please upload a new receipt.", when});
+                if ("Rejected".equals(b.getStatus())) out.add(new String[]{"Your payment proof for booking #" + b.getBookingID() + " was rejected" + (b.getStaffRejectReason() == null ? "" : " (" + b.getStaffRejectReason() + ")") + ". Please upload a new receipt.", when});
+                else if (b.isCancelledByStaff()) out.add(new String[]{"Booking #" + b.getBookingID() + " was cancelled by Al-Alamiyyah staff" + (b.getStaffCancelReason() == null ? "" : " (" + b.getStaffCancelReason() + ")") + "." + (b.getRefundAmount() > 0 ? " Your refund of RM " + Html.rm(b.getRefundAmount()) + " is " + ("Refunded".equals(b.getRefundStatus()) ? "completed." : "being processed.") : ""), when});
                 else if ("Approved".equals(b.getStatus()) && b.getBalanceDue() > 0) out.add(new String[]{"Deposit for booking #" + b.getBookingID() + " is verified. Balance of RM " + Html.rm(b.getBalanceDue()) + " is still due.", when});
                 else if ("Awaiting Payment".equals(b.getStatus())) out.add(new String[]{"Booking #" + b.getBookingID() + " created. Please pay RM " + Html.rm(b.getPayNow()) + " and upload your receipt" + (b.getDueDate() == null ? "." : " by " + Html.date(b.getDueDate()) + "."), when});
                 else if ("Pending Approval".equals(b.getStatus()) || "Balance Review".equals(b.getStatus())) out.add(new String[]{"Your payment receipt for booking #" + b.getBookingID() + " has been received. Staff will verify it soon.", when});

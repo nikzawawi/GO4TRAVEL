@@ -36,6 +36,34 @@
         if (dep.compareTo(mStart) >= 0 && dep.compareTo(mEnd) <= 0) { if (!events.containsKey(dep)) events.put(dep, new ArrayList<String[]>()); events.get(dep).add(new String[]{"package", "Trip departs: " + name, info, String.valueOf(t.getCalendarID())}); }
         if (ret.compareTo(mStart) >= 0 && ret.compareTo(mEnd) <= 0) { if (!events.containsKey(ret)) events.put(ret, new ArrayList<String[]>()); events.get(ret).add(new String[]{"package", "Trip returns: " + name, info, "0"}); }
     }
+    // packages that have a trip departing or returning on each date (the notes are saved on the package)
+    Map<String, List<String[]>> tripPkgs = new HashMap<String, List<String[]>>();
+    for (TripCalendar t : trips) {
+        TravelPackage p = pkgById.get(t.getPackageID());
+        String nm = p == null ? String.valueOf(t.getPackageName()) : p.getDestination();
+        for (String dd : new String[]{Html.iso(t.getDepartureDate()), Html.iso(t.getReturnDate())}) {
+            if (dd.compareTo(mStart) < 0 || dd.compareTo(mEnd) > 0) continue;
+            if (!tripPkgs.containsKey(dd)) tripPkgs.put(dd, new ArrayList<String[]>());
+            boolean dup = false; for (String[] x : tripPkgs.get(dd)) if (x[0].equals(String.valueOf(t.getPackageID()))) dup = true;
+            if (!dup) tripPkgs.get(dd).add(new String[]{String.valueOf(t.getPackageID()), nm});
+        }
+    }
+    Map<Integer, String> notesByPackage = (Map<Integer, String>) request.getAttribute("notesByPackage");
+    StringBuilder tpJson = new StringBuilder("{");
+    for (Map.Entry<String, List<String[]>> en : tripPkgs.entrySet()) {
+        if (tpJson.length() > 1) tpJson.append(',');
+        tpJson.append(Html.jsonString(en.getKey())).append(":[");
+        for (int k = 0; k < en.getValue().size(); k++) { String[] x = en.getValue().get(k); if (k > 0) tpJson.append(','); tpJson.append("{\"id\":").append(x[0]).append(",\"name\":").append(Html.jsonString(x[1])).append(",\"notes\":").append(Html.jsonString(notesByPackage == null || notesByPackage.get(Integer.parseInt(x[0])) == null ? "" : notesByPackage.get(Integer.parseInt(x[0])))).append("}"); }
+        tpJson.append("]");
+    }
+    tpJson.append("}");
+    StringBuilder allJson = new StringBuilder("[");
+    for (TravelPackage p : packages) {
+        if (allJson.length() > 1) allJson.append(',');
+        String nt = notesByPackage == null || notesByPackage.get(p.getPackageID()) == null ? "" : notesByPackage.get(p.getPackageID());
+        allJson.append("{\"id\":").append(p.getPackageID()).append(",\"name\":").append(Html.jsonString(p.getPackageName() + " (" + p.getDestination() + ")")).append(",\"notes\":").append(Html.jsonString(nt)).append("}");
+    }
+    allJson.append("]");
     List<Booking> pendingPayments = new ArrayList<Booking>();
     double pendingTotal = 0;
     for (Booking b : bookings) {
@@ -183,7 +211,7 @@
       <div class="cell">
         <div class="daynum">
           <% if (isToday) { %><span class="today"><%= day %></span><% } else { %><span><%= day %></span><% } %>
-          <% if (dateStr.compareTo(todayStr) >= 0) { %><a class="add-link" onclick="openModal('<%= dateStr %>')">+ add</a><% } %>
+          <a class="add-link" onclick="openModal('<%= dateStr %>')">+ notes</a>
         </div>
         <% if (events.containsKey(dateStr)) { for (String[] ev : events.get(dateStr)) {
              String col = typeColors.containsKey(ev[0]) ? typeColors.get(ev[0]) : "#64748b"; %>
@@ -204,29 +232,23 @@
   </div>
 </main>
 
-<!-- Add trip modal -->
+<!-- Add notes modal -->
 <div class="modal" id="noteModal">
   <div class="box">
-    <h3>Add trip departing on <span id="modalDate"></span></h3>
+    <h3>Add notes on <span id="modalDate"></span></h3>
     <form method="post" action="<%= ctx %>/TripCalendarHandler">
-      <input type="hidden" name="action" value="add">
-      <input type="hidden" name="departureDate" id="modalNoteDate">
-      <label>Package</label>
-      <select name="packageID" required>
-        <option value="">Choose a package</option>
-        <% for (TravelPackage p : packages) { %><option value="<%= p.getPackageID() %>" data-days="<%= Html.esc(Html.days(p.getDuration()).replaceAll("[^0-9]", "")) %>"><%= Html.esc(p.getPackageName()) %> (<%= Html.esc(p.getDestination()) %>)</option><% } %>
-      </select>
-      <label>Return date</label>
-      <input type="date" name="returnDate" id="modalReturn" required>
-      <label>Status</label>
-      <select name="tripStatus">
-        <option value="Upcoming">Upcoming</option>
-        <option value="Ongoing">Ongoing</option>
-        <option value="Completed">Completed</option>
-      </select>
+      <input type="hidden" name="action" value="notes">
+      <input type="hidden" name="backDate" id="modalNoteDate">
+      <input type="hidden" name="packageID" id="modalPkg">
+      <div id="pkgPick" style="display:none">
+        <label>Notes for which package?</label>
+        <select id="pkgSelect"></select>
+      </div>
+      <p id="pkgName" style="font-size:13px;color:#64748b;margin-bottom:6px"></p>
+      <textarea name="notes" id="modalNotes" rows="5" placeholder="Type your notes here..." required></textarea>
       <div class="row">
         <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Trip</button>
+        <button type="submit" class="btn btn-primary">Save Notes</button>
       </div>
     </form>
   </div>
@@ -244,28 +266,30 @@
 </div>
 
 <script>
+  var TRIPS = <%= tpJson %>;
+  var ALLPKGS = <%= allJson %>;
   function openModal(date){
-    var todayStr = new Date().toISOString().substring(0,10);
-    if (date < todayStr) { alert('Departure date cannot be in the past.'); return; }
+    var list = TRIPS[date] || [];
+    if (!list.length) list = ALLPKGS;   // no trip on this date: choose which package the notes are for
+    if (!list.length) return;
     document.getElementById('modalDate').textContent = date;
     document.getElementById('modalNoteDate').value = date;
-    document.getElementById('modalReturn').value = date;
-    document.getElementById('modalReturn').min = date;
+    var sel = document.getElementById('pkgSelect');
+    sel.innerHTML = '';
+    list.forEach(function(p, i){ var o = document.createElement('option'); o.value = i; o.textContent = p.name; sel.appendChild(o); });
+    document.getElementById('pkgPick').style.display = list.length > 1 ? 'block' : 'none';
+    sel.onchange = function(){ pickPkg(list[sel.value]); };
+    pickPkg(list[0]);
     document.getElementById('noteModal').classList.add('open');
+  }
+  function pickPkg(p){
+    document.getElementById('modalPkg').value = p.id;
+    document.getElementById('modalNotes').value = p.notes || '';
+    document.getElementById('pkgName').textContent = 'Trip: ' + p.name;
   }
   function closeModal(){ document.getElementById('noteModal').classList.remove('open'); }
   document.getElementById('noteModal').addEventListener('click', function(ev){
     if (ev.target === this) closeModal();
-  });
-  // choosing a package fills the return date from its number of days
-  document.querySelector('#noteModal select[name="packageID"]').addEventListener('change', function(){
-    var opt = this.options[this.selectedIndex];
-    var days = parseInt(opt ? opt.getAttribute('data-days') : '0', 10);
-    var dep = document.getElementById('modalNoteDate').value;
-    if (days > 0 && dep) {
-      var d = new Date(dep + 'T00:00:00'); d.setDate(d.getDate() + days - 1);
-      document.getElementById('modalReturn').value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    }
   });
 
   // Show event details (e.g. package info) when an event chip is clicked.

@@ -287,7 +287,7 @@
                         <input type="text"
                                name="passportNo"
                                value="<%= Html.esc(passportNo) %>"
-                               required maxlength="10" style="text-transform:uppercase" placeholder="A12345678" pattern="^[A-Za-z]{1,2}\d{7,8}$" title="1-2 letters followed by 7-8 digits, e.g. A12345678" class="w-full px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0B2D4D]/20">
+                               required maxlength="10" placeholder="A12345678" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" pattern="^[A-Za-z]{1,2}\d{7,8}$" title="1-2 letters followed by 7-8 digits, e.g. A12345678" class="w-full px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0B2D4D]/20">
 
                     </div>
 
