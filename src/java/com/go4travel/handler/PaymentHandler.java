@@ -50,7 +50,7 @@ public class PaymentHandler extends HttpServlet {
         Payment p = Payment.createPayment(bookingID, d.getPaymentCategory(), d.getAmount(), receiptFile);
         if (!p.validateFile()) return p.getError();
         String stored = "proof_" + bookingID + "_" + System.currentTimeMillis() + "." + receiptFile.getExtension();
-        try { receiptFile.saveTo(FileStore.proofsDir(), stored); } catch (IOException e) { return "Failed to save file. Please try again."; }
+        try { FileStore.write("proofs", stored, receiptFile.getBytes()); } catch (IOException e) { return "Failed to save file. Please try again."; }
         p.setFileName(stored);
         DBConnection.begin();
         try {

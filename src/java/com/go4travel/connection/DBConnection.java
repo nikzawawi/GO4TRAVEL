@@ -26,16 +26,38 @@ public final class DBConnection {
 
     private DBConnection() { }
 
-    public static String getProperty(String key, String def) { return PROPS.getProperty(key, def); }
+    /** Setting name in db.properties -> environment variable that overrides it (used on Render, where there is no db.properties). */
+    private static String envName(String key) {
+        switch (key) {
+            case "driver": return "DB_DRIVER";
+            case "url": return "DB_URL";
+            case "user": return "DB_USER";
+            case "password": return "DB_PASSWORD";
+            case "upload.dir": return "UPLOAD_DIR";
+            case "storage": return "STORAGE";
+            default: return null;
+        }
+    }
+
+    /** Environment variable first, then db.properties, then the default. */
+    public static String getProperty(String key, String def) {
+        String env = envName(key);
+        if (env != null) { String v = System.getenv(env); if (v != null && !v.trim().isEmpty()) return v.trim(); }
+        return PROPS.getProperty(key, def);
+    }
 
     private static Connection open() throws SQLException {
+        String defaultDriver = System.getenv("DB_URL") != null ? "com.mysql.cj.jdbc.Driver" : "org.apache.derby.jdbc.ClientDriver";
+        String driver = getProperty("driver", defaultDriver);
         try {
-            Class.forName(PROPS.getProperty("driver", "org.apache.derby.jdbc.ClientDriver"));
+            Class.forName(driver);
         } catch (ClassNotFoundException e) {
-            throw new SQLException("JDBC driver not found: " + PROPS.getProperty("driver")
+            throw new SQLException("JDBC driver not found: " + driver
                 + " - add the Java DB (Derby) or MySQL driver library to the project (see README).", e);
         }
-        return DriverManager.getConnection(PROPS.getProperty("url"), PROPS.getProperty("user"), PROPS.getProperty("password", ""));
+        String url = getProperty("url", null);
+        if (url == null) throw new SQLException("Database is not configured: set DB_URL, DB_USER and DB_PASSWORD (or fill db.properties).");
+        return DriverManager.getConnection(url, getProperty("user", null), getProperty("password", ""));
     }
 
     /** Connection of the running transaction, or a fresh one. Always pair with release(). */

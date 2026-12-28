@@ -4,9 +4,7 @@ import com.go4travel.da.BookingDA;
 import com.go4travel.domain.Booking;
 import com.go4travel.util.FileStore;
 import com.go4travel.util.Web;
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.*;
@@ -23,13 +21,13 @@ public class FileHandler extends HttpServlet {
         boolean isPkg = name.startsWith("pkg_");
         if (!name.equals(FileStore.safe(name)) || !(isDoc || isPkg || name.startsWith("proof_"))) { resp.sendError(404); return; }
         if (isPkg) {                                           // package photos are public (every customer sees them)
-            File pf = new File(FileStore.packagesDir(), name);
-            if (!pf.isFile()) { resp.sendError(404); return; }
+            byte[] pdata = FileStore.read("packages", name);
+            if (pdata == null) { resp.sendError(404); return; }
             String pt = getServletContext().getMimeType(name);
             resp.setContentType(pt == null ? "application/octet-stream" : pt);
             resp.setHeader("Cache-Control", "public, max-age=86400");
-            resp.setContentLength((int) pf.length());
-            Files.copy(pf.toPath(), resp.getOutputStream());
+            resp.setContentLength(pdata.length);
+            resp.getOutputStream().write(pdata);
             return;
         }
         if (Web.staffID(req) == 0) {
@@ -45,11 +43,11 @@ public class FileHandler extends HttpServlet {
                 }
             } catch (Exception e) { resp.sendError(403); return; }
         }
-        File f = new File(isDoc ? FileStore.docsDir() : FileStore.proofsDir(), name);
-        if (!f.isFile()) { resp.sendError(404); return; }
+        byte[] data = FileStore.read(isDoc ? "documents" : "proofs", name);
+        if (data == null) { resp.sendError(404); return; }
         String type = getServletContext().getMimeType(name);
         resp.setContentType(type == null ? "application/octet-stream" : type);
-        resp.setContentLength((int) f.length());
-        Files.copy(f.toPath(), resp.getOutputStream());
+        resp.setContentLength(data.length);
+        resp.getOutputStream().write(data);
     }
 }

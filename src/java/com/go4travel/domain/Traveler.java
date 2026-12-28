@@ -168,9 +168,7 @@ public class Traveler implements java.io.Serializable {
             if (bytes.length == 0 || bytes.length > 3 * 1024 * 1024) continue;
             String name = "doc_" + k[1] + "_" + customerID + "_" + System.nanoTime() + "." + ext;
             try {
-                java.io.File dir = new java.io.File(com.go4travel.util.FileStore.docsDir());
-                if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("Cannot create " + dir);
-                java.nio.file.Files.write(new java.io.File(dir, name).toPath(), bytes);
+                com.go4travel.util.FileStore.write("documents", name, bytes);
             } catch (java.io.IOException e) { throw new java.sql.SQLException("Could not save the document picture: " + e.getMessage(), e); }
             if (k[1].equals("ic")) icImageFile = name; else if (k[1].equals("pp")) passportImageFile = name; else photoImageFile = name;
         }

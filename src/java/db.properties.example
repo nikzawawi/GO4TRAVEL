@@ -1,6 +1,8 @@
 # ===== Go4Travel database settings (EXAMPLE) =====
 # Copy this file to  src/java/db.properties  and fill in your own values.
 # db.properties is ignored by Git, so your password is never uploaded.
+# On Render there is no db.properties: set the environment variables DB_URL, DB_USER, DB_PASSWORD and STORAGE=db instead
+# (they override this file). See PANDUAN_RENDER_TIDB.md.
 
 # --- MySQL (HeidiSQL) ---
 driver=com.mysql.cj.jdbc.Driver

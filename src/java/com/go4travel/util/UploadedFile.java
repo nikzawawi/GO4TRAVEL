@@ -25,6 +25,7 @@ public class UploadedFile implements java.io.Serializable {
     public String getOriginalName() { return originalName; }
     public String getContentType() { return contentType; }
     public long getSize() { return data.length; }
+    public byte[] getBytes() { return data; }
     public String getExtension() { int i = originalName.lastIndexOf('.'); return i < 0 ? "" : originalName.substring(i + 1).toLowerCase(); }
     public String saveTo(String folder, String newName) throws IOException {
         Path dir = Paths.get(folder);

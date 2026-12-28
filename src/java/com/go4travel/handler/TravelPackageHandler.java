@@ -140,21 +140,19 @@ public class TravelPackageHandler extends HttpServlet {
                 boolean removedSome = keep.size() < existing.size();
                 if (!newData.isEmpty() || removedSome) {
                     try {
-                        java.io.File dir = new java.io.File(com.go4travel.util.FileStore.packagesDir());
-                        dir.mkdirs();
                         java.util.List<String> all = new java.util.ArrayList<String>(keep);
                         long stamp = System.currentTimeMillis();
                         for (int i = 0; i < newData.size(); i++) {
                             String fname = "pkg_" + savedID + "_" + stamp + "_" + (i + 1) + newExt.get(i);
-                            java.nio.file.Files.write(new java.io.File(dir, fname).toPath(), newData.get(i));
+                            com.go4travel.util.FileStore.write("packages", fname, newData.get(i));
                             all.add(fname);
                         }
                         StringBuilder csv = new StringBuilder();
                         for (String f : all) { if (csv.length() > 0) csv.append(','); csv.append(f); }
                         TravelPackageDA.setImage(savedID, csv.length() == 0 ? null : csv.toString());
-                        for (String old : existing) if (!keep.contains(old)) new java.io.File(dir, com.go4travel.util.FileStore.safe(old)).delete();
-                    } catch (java.sql.SQLException noColumn) {
-                        Web.flash(req, "errors", java.util.Arrays.asList("The package was saved but the photos were not. Run sql/ALTER_TravelPackage_image.sql in the database first."));
+                        for (String old : existing) if (!keep.contains(old)) com.go4travel.util.FileStore.delete("packages", com.go4travel.util.FileStore.safe(old));
+                    } catch (java.io.IOException | java.sql.SQLException noColumn) {
+                        Web.flash(req, "errors", java.util.Arrays.asList("The package was saved but the photos were not (" + noColumn.getMessage() + "). If the column imageFile is missing, run sql/ALTER_TravelPackage_image.sql in the database first."));
                         Web.redirect(req, resp, "/TravelPackageHandler?action=manage");
                         return;
                     }

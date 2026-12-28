@@ -23,6 +23,9 @@ Customers browse travel packages, book for one or more travellers, pay a deposit
 4. Add the `mysql-connector-java` library to the project (Properties > Libraries).
 5. Clean and Build, then Run. Open `http://localhost:8080/ISP551/`.
 
+## Deploy (Render + TiDB Cloud, free)
+See `PANDUAN_RENDER_TIDB.md`. Database and upload settings come from environment variables (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `STORAGE=db`); the same code still runs locally with `db.properties`.
+
 ## Demo accounts
 | Role | Login | Password |
 |---|---|---|

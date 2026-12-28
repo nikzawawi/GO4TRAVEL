@@ -196,7 +196,7 @@
     </button>
                     <% } %>
 
-                    <a href="${pageContext.request.contextPath}/TravelPackageHandler?action=itinerary&id=<%= tp.getPackageID() %>" class="block text-center text-sm font-medium text-[#C9962C] mt-3 hover:underline">View full itinerary notes</a>
+                    
                     <p class="text-xs text-slate-400 text-center mt-3">
                         Secure your seat with a deposit
                     </p>
