@@ -1,5 +1,6 @@
-package com.go4travel.domain;
+package com.go4travel.handler;
 
+import com.go4travel.domain.Traveler;
 import java.util.ArrayList;
 import java.util.List;
 

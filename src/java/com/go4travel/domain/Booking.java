@@ -1,5 +1,6 @@
 package com.go4travel.domain;
 
+import com.go4travel.util.PaymentDetails;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.util.*;

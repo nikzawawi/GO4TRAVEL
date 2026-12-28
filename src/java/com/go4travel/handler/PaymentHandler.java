@@ -4,6 +4,7 @@ import com.go4travel.connection.DBConnection;
 import com.go4travel.da.*;
 import com.go4travel.domain.*;
 import com.go4travel.util.FileStore;
+import com.go4travel.util.PaymentDetails;
 import com.go4travel.util.Html;
 import com.go4travel.util.UploadedFile;
 import com.go4travel.util.Web;

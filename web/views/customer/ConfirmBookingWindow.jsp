@@ -18,7 +18,7 @@
     request.setCharacterEncoding("UTF-8");
 
     com.go4travel.domain.TravelPackage tp = (com.go4travel.domain.TravelPackage) request.getAttribute("pkg");
-    com.go4travel.domain.PendingBooking pending = (com.go4travel.domain.PendingBooking) request.getAttribute("pending");
+    com.go4travel.handler.PendingBooking pending = (com.go4travel.handler.PendingBooking) request.getAttribute("pending");
     String destination = com.go4travel.util.Html.esc(tp.getDestination());
     String duration = com.go4travel.util.Html.esc(tp.getDuration());
     String travelPic = com.go4travel.util.Html.esc(tp.getImageUrl());

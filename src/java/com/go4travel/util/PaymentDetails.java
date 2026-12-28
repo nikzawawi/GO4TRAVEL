@@ -1,4 +1,4 @@
-package com.go4travel.domain;
+package com.go4travel.util;
 
 import java.sql.Date;
 import java.sql.Timestamp;
