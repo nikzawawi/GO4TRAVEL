@@ -7,8 +7,9 @@ FROM tomcat:9.0-jdk11-temurin AS build
 WORKDIR /src
 COPY src ./src
 COPY web ./web
-# MySQL JDBC driver (TiDB Cloud speaks the MySQL protocol)
-ADD https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar /app/WEB-INF/lib/mysql-connector-j.jar
+# MySQL JDBC driver (TiDB Cloud speaks the MySQL protocol). The jar is kept in the repo (lib/)
+# so the build never needs to download it (Maven Central answered 429 to Render's shared IPs).
+COPY lib/mysql-connector-j-8.4.0.jar /app/WEB-INF/lib/mysql-connector-j.jar
 RUN set -eux; \
     mkdir -p /app/WEB-INF/classes; \
     cp -r web/. /app/; \
