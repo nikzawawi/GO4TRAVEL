@@ -189,7 +189,7 @@
                         </label>
 
                         <input type="text"
-                               name="name"
+                               name="name" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"
                                placeholder="As shown in passport"
                                value="<%= Html.esc(name) %>"
                                required class="w-full px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0B2D4D]/20">
@@ -367,7 +367,7 @@
                         </label>
 
                         <input type="text"
-                               name="accountName"
+                               name="accountName" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"
                                placeholder="Name as in your bank account"
                                value="<%= Html.esc(accountName) %>"
                                required class="w-full px-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0B2D4D]/20">

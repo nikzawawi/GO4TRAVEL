@@ -22,6 +22,9 @@ public class BookingHandler extends HttpServlet {
         "passportIssueDate","passportExpiryDate","dateOfBirth","gender","religion","maritalStatus","placeOfBirth","occupation","phoneNo","email","address",
         "kinName","kinRelationship","kinIcNo","kinPhoneNo","kinAddress"};
 
+    /** Text fields stored in capital letters (email, drop-downs, dates and digits are kept as they are). */
+    static final java.util.List<String> UPPER_FIELDS = java.util.Arrays.asList("fullName","fatherName","motherName","grandfatherName","familyName","placeOfBirth","occupation","address","kinName","kinAddress");
+
     // ------------------------------------------------------------------ G1 methods
     /** G1: bookPackage(custID, packageID) - returns an error text, or null and fills 'data'. */
     public String bookPackage(int custID, int packageID, Map<String, Object> data) throws SQLException {
@@ -234,7 +237,10 @@ public class BookingHandler extends HttpServlet {
             Map<String, String> info = new HashMap<String, String>();
             for (String f : FORM_FIELDS) {
                 String[] a = req.getParameterValues("t_" + f + "[]");
-                info.put(f, a != null && i < a.length ? a[i] : "");
+                String fv = a != null && i < a.length ? a[i] : "";
+                if (f.equals("passportNo")) fv = com.go4travel.util.Formats.normPassport(fv);
+                else if (UPPER_FIELDS.contains(f)) fv = fv.trim().toUpperCase();
+                info.put(f, fv);
             }
             info.put("kinICNo", info.get("kinIcNo"));
             Map<String, String> docs = new HashMap<String, String>();

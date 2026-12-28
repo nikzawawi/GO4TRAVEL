@@ -44,9 +44,9 @@ public class ManageProfileHandler extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         try {
             Customer c = CustomerDA.readCustomer(cid);
-            c.setName(Web.param(req, "name")); c.setEmail(Web.param(req, "email")); c.setPhoneNo(Web.param(req, "phoneNo"));
+            c.setName(Web.param(req, "name").trim().toUpperCase()); c.setEmail(Web.param(req, "email")); c.setPhoneNo(Web.param(req, "phoneNo"));
             c.setNationality(Web.param(req, "nationality")); c.setPassportNo(Web.param(req, "passportNo"));
-            c.setBankName(Web.param(req, "bankName")); c.setAccountName(Web.param(req, "accountName")); c.setAccountNo(Web.param(req, "accountNo"));
+            c.setBankName(Web.param(req, "bankName")); c.setAccountName(Web.param(req, "accountName").trim().toUpperCase()); c.setAccountNo(Web.param(req, "accountNo"));
             c.setDateOfBirth(Web.dateParam(req, "dateOfBirth")); c.setPassportIssueDate(Web.dateParam(req, "passportIssueDate"));
             c.setPassportExpiryDate(Web.dateParam(req, "passportExpiryDate"));
             c.setPhoneNo(Formats.normPhone(c.getPhoneNo())); c.setPassportNo(Formats.normPassport(c.getPassportNo()));

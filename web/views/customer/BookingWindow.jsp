@@ -687,6 +687,7 @@ function createField(field) {
     }
 
     input.name = 't_' + name + '[]';
+    if(UPPER_FIELDS.indexOf(input.name) >= 0) input.style.textTransform = 'uppercase';
     input.required = true;
     input.className = baseClass;
     input.dataset.ftype = type;
@@ -760,7 +761,7 @@ function fillCard(card,data) {
                     input.appendChild(extra);
                 }
             }
-            if(key === 'passportNo') val = String(val).toUpperCase();
+            if(UPPER_FIELDS.indexOf('t_' + key + '[]') >= 0) val = String(val).toUpperCase();
             input.value = val;
             if(input._sel) syncReligion(input);
         }
@@ -990,6 +991,18 @@ function previewDoc(input,previewClass) {
 
 }
 
+
+// Names, passport, place of birth, occupation and addresses become capital letters while the customer types.
+// Email, drop-downs, dates and digits are left as they are. Works for every traveler card, also the ones added later.
+var UPPER_FIELDS = ['t_fullName[]','t_fatherName[]','t_motherName[]','t_grandfatherName[]','t_familyName[]','t_passportNo[]','t_placeOfBirth[]','t_occupation[]','t_address[]','t_kinName[]','t_kinAddress[]'];
+document.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if(t && UPPER_FIELDS.indexOf(t.name) >= 0) {
+        var s = t.selectionStart, e = t.selectionEnd;
+        t.value = t.value.toUpperCase();
+        try { t.setSelectionRange(s, e); } catch (x) { }
+    }
+}, true);
 
 // ==========================================
 // FORM VALIDATION
