@@ -134,7 +134,7 @@
 
 
                 <label for="password">
-                    Passworddd
+                    Password
                 </label>
 
                 <input type="password"
